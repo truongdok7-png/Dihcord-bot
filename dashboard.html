@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nino Dashboard</title>
+<style>
+:root{
+  --bg:#14111a; --panel:#1d1826; --panel2:#262031; --line:#342c42; --text:#efeaf6; --muted:#9a90ab;
+  --accent:#ff8fab; --accent2:#c084fc; --ok:#4ade80; --bad:#f87171; --warn:#fbbf24;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#faf6fb; --panel:#fff; --panel2:#f3edf7; --line:#e3d8ea; --text:#2a2133; --muted:#7a6e89; --accent:#e0457b; --accent2:#9333ea; --ok:#16a34a; --bad:#dc2626; --warn:#b45309; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block;margin-right:6px}
+.dot.on{background:var(--ok)}
+.sp{flex:1}
+nav{display:flex;gap:6px;padding:12px 20px 0;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit}
+nav button:hover{color:var(--text)}
+nav button.active{background:var(--panel);border-color:var(--line);color:var(--accent);font-weight:600}
+main{padding:16px 20px 40px;max-width:1100px}
+section{display:none}
+section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card .k{color:var(--muted);font-size:12px}
+.card .v{font-size:22px;font-weight:700;margin-top:2px}
+h2{font-size:15px;margin:22px 0 10px}
+h2:first-child{margin-top:4px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+th{color:var(--muted);font-weight:600;background:var(--panel2);cursor:default}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;background:var(--panel2);border:1px solid var(--line)}
+.tag.bad{color:var(--bad);border-color:var(--bad)} .tag.warn{color:var(--warn);border-color:var(--warn)} .tag.ok{color:var(--ok);border-color:var(--ok)}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 4px}
+select,textarea,input[type=text]{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit}
+textarea{min-height:130px;resize:vertical}
+select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>*{flex:1;min-width:220px}
+button.btn{background:var(--accent);color:#1a1020;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.btn:hover{filter:brightness(1.08)}
+button.btn:disabled{opacity:.5;cursor:default}
+button.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:600}
+button.btn.danger{background:var(--bad);color:#fff}
+.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.muted{color:var(--muted)} .small{font-size:12px}
+.guild{display:flex;align-items:center;gap:12px}
+.guild img,.guild .ph{width:40px;height:40px;border-radius:50%;background:var(--panel2);flex:none;object-fit:cover}
+.guild .ph{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent)}
+.gcard{margin-bottom:12px}
+.gcard .meta{margin:10px 0 0;color:var(--muted);font-size:13px}
+#log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font:12px/1.55 Consolas,monospace;max-height:62vh;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.l-ERROR{color:var(--bad)} .l-WARN{color:var(--warn)}
+#toast{position:fixed;right:18px;bottom:18px;max-width:380px;padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 30px #0006;display:none;z-index:20}
+#toast.ok{border-color:var(--ok)} #toast.bad{border-color:var(--bad)}
+.counter{float:right}
+.chatwrap{display:grid;grid-template-columns:300px 1fr;gap:12px;align-items:start}
+@media (max-width:760px){.chatwrap{grid-template-columns:1fr}}
+.clist{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-height:68vh;overflow:auto}
+.citem{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.citem:last-child{border-bottom:0}
+.citem:hover{background:var(--panel2)} .citem.active{background:var(--panel2);box-shadow:inset 3px 0 var(--accent)}
+.citem .pv{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cview{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;max-height:68vh;min-height:200px}
+.chead{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+#thread{padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:78%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
+.bub.user{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+.bub.assistant{align-self:flex-end;background:var(--accent);color:#1a1020}
+.bub small{display:block;opacity:.7;font-size:11px;margin-bottom:2px}
+.src{display:inline-block;padding:0 7px;border-radius:999px;font-size:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);margin-left:4px}
+.src.dm{color:var(--accent2);border-color:var(--accent2)}
+.warnbox{background:var(--panel2);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;color:var(--warn);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎀 Nino Dashboard</h1>
+  <span><span id="dot" class="dot"></span><span id="botTag">Đang kết nối…</span></span>
+  <span class="sp"></span>
+  <span class="muted small" id="updated"></span>
+</header>
+<nav id="tabs">
+  <button data-tab="overview" class="active">📊 Tổng quan</button>
+  <button data-tab="send">💬 Gửi tin nhắn</button>
+  <button data-tab="greet">🌅 Chào sáng / tối</button>
+  <button data-tab="chats">🗨️ Hội thoại</button>
+  <button data-tab="users">👥 Người chơi</button>
+  <button data-tab="economy">💰 Kinh tế &amp; Giao dịch</button>
+  <button data-tab="logs">📜 Log</button>
+</nav>
+<main>
+
+<section id="tab-overview" class="active">
+  <div class="grid" id="stats"></div>
+  <h2>Server đang phục vụ</h2>
+  <div id="guildList"></div>
+  <h2>Top 5 điểm thân mật</h2>
+  <table><thead><tr><th>#</th><th>Người chơi</th><th class="num">Điểm</th><th class="num">Yên</th></tr></thead><tbody id="topBody"></tbody></table>
+</section>
+
+<section id="tab-send">
+  <h2>Gửi tin nhắn qua bot</h2>
+  <div class="card">
+    <div class="row">
+      <div><label>Server</label><select id="sGuild"></select></div>
+      <div><label>Kênh</label><select id="sChan"></select></div>
+    </div>
+    <label>Nội dung <span class="counter muted small" id="sCount">0/2000</span></label>
+    <textarea id="sMsg" maxlength="2000" placeholder="Nhập tin nhắn Nino sẽ gửi..."></textarea>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="sEvery"> Cho phép @everyone / @here trong tin nhắn</label>
+    <div class="actions">
+      <button class="btn" id="sSend">Gửi tin nhắn</button>
+      <button class="btn ghost" id="sReload">↻ Tải lại server / kênh</button>
+      <span class="muted small">Ctrl + Enter để gửi nhanh</span>
+    </div>
+  </div>
+
+  <h2>Nhắn DM cho một người</h2>
+  <div class="card">
+    <div class="muted small">Nhập ID người nhận hoặc chọn từ danh sách người chơi. Chỉ gửi được nếu người đó chung server với bot và không tắt DM.</div>
+    <label>ID người nhận</label>
+    <input type="text" id="dmId" list="dmList" placeholder="Ví dụ: 123456789012345678 (hoặc gõ tên để tìm)" autocomplete="off">
+    <datalist id="dmList"></datalist>
+    <textarea id="dmMsg" style="min-height:80px;margin-top:10px" maxlength="2000" placeholder="Nội dung tin nhắn riêng..."></textarea>
+    <div class="actions"><button class="btn" id="dmSend">✉️ Gửi DM</button></div>
+  </div>
+
+  <h2>Thông báo từ Admin</h2>
+  <div class="card">
+    <div class="muted small">Chọn một server + kênh cụ thể, hoặc chọn “Tất cả server” để gửi vào kênh chào (cài bằng <code>/setup</code>) của mọi server; server chưa cài sẽ dùng kênh mặc định trong config.json.</div>
+    <div class="row">
+      <div><label>Server</label><select id="aGuild"></select></div>
+      <div><label>Kênh</label><select id="aChan"></select></div>
+    </div>
+    <textarea id="aMsg" style="min-height:80px;margin-top:10px" placeholder="Nội dung thông báo từ Admin..."></textarea>
+    <div class="actions"><button class="btn danger" id="aSend">📢 Gửi thông báo</button></div>
+  </div>
+</section>
+
+<section id="tab-greet">
+  <h2>Lời chào AI theo từng server</h2>
+  <div id="greetList"></div>
+  <h2>Tất cả server cùng lúc</h2>
+  <div class="actions" style="margin-top:0">
+    <button class="btn ghost" id="allMn">🌅 Chào buổi sáng (tất cả)</button>
+    <button class="btn ghost" id="allGn">🌙 Chúc ngủ ngon (tất cả)</button>
+  </div>
+</section>
+
+<section id="tab-chats">
+  <h2>Hội thoại giữa người dùng và Nino</h2>
+  <div class="muted small" style="margin-bottom:10px">Lấy từ bộ nhớ chat của bot (tối đa 25 tin gần nhất mỗi người, gồm cả chat trong server lẫn DM). Người dùng gõ <code>!clear</code> sẽ xoá lịch sử của họ.</div>
+  <div class="actions" style="margin:0 0 10px" id="chatFilter">
+    <button class="btn" data-f="all">Tất cả</button>
+    <button class="btn ghost" data-f="dm">✉️ DM</button>
+    <button class="btn ghost" data-f="guild">🏠 Trong server</button>
+  </div>
+  <div class="chatwrap">
+    <div class="clist" id="chatList"></div>
+    <div class="cview">
+      <div class="chead"><b id="chatWho" class="muted">Chọn một người ở bên trái</b><span class="sp"></span><button class="btn ghost" id="chatDm" style="display:none">✉️ Nhắn DM</button></div>
+      <div id="thread"></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-users">
+  <h2>Người chơi</h2>
+  <table><thead><tr><th>Người chơi</th><th class="num">Điểm</th><th class="num">Yên</th><th class="num">Ngân hàng</th><th class="num">Đồ</th><th>Trạng thái</th></tr></thead><tbody id="usersBody"></tbody></table>
+</section>
+
+<section id="tab-economy">
+  <div class="grid" id="ecoStats"></div>
+  <h2>Danh hiệu đã bán</h2>
+  <div id="titles" class="muted"></div>
+  <h2>50 giao dịch gần nhất <span class="muted small" id="flagged"></span></h2>
+  <table><thead><tr><th>Thời gian</th><th>Loại</th><th>Người chơi</th><th class="num">Yên</th><th>Chi tiết</th></tr></thead><tbody id="txBody"></tbody></table>
+</section>
+
+<section id="tab-logs">
+  <div class="actions" style="margin:0 0 10px"><button class="btn ghost" id="logClear">🧹 Xoá log</button><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="logAuto" checked> Tự cuộn xuống cuối</label></div>
+  <div id="log"></div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const nf = new Intl.NumberFormat("vi-VN");
+const num = (n) => nf.format(Math.round(n || 0));
+// Mọi dữ liệu từ người dùng/Discord đều qua textContent hoặc esc() để tránh chèn HTML
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return { success: false, error: "HTTP " + r.status }; }
+}
+
+let toastT;
+function toast(msg, bad) {
+  const t = $("#toast");
+  t.textContent = msg; t.className = bad ? "bad" : "ok"; t.style.display = "block";
+  clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = "none"), 4500);
+}
+const dur = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + "g " : "") + m + "p"; };
+
+// ---------- Tabs ----------
+let current = "overview";
+function showTab(name) {
+  current = name;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("main section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + name));
+  refresh();
+}
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// ---------- Tên người chơi ----------
+const nameCache = {};
+async function resolveNames(ids) {
+  const need = ids.filter((i) => !(i in nameCache));
+  if (need.length) {
+    const res = await api("/api/user-names", { ids: need });
+    need.forEach((i) => (nameCache[i] = res[i] || null));
+  }
+}
+const who = (id) => (nameCache[id] ? `${esc(nameCache[id])} <span class="muted small">${esc(id)}</span>` : `<span class="muted">${esc(id)}</span>`);
+
+// ---------- Servers (dùng chung nhiều tab) ----------
+let guilds = [];
+async function loadGuilds() {
+  const g = await api("/api/guilds");
+  guilds = Array.isArray(g) ? g : [];
+  return guilds;
+}
+function guildAvatar(g) {
+  return g.icon ? `<img src="${esc(g.icon)}" alt="">` : `<div class="ph">${esc((g.name || "?")[0])}</div>`;
+}
+
+// ---------- Tổng quan ----------
+async function loadOverview() {
+  const [s] = await Promise.all([api("/api/stats"), loadGuilds()]);
+  if (s.error) return;
+  $("#dot").className = "dot" + (s.botOnline ? " on" : "");
+  $("#botTag").textContent = s.botOnline ? s.botTag + " · online" : "Bot chưa sẵn sàng";
+  $("#stats").innerHTML = [
+    ["Thời gian chạy", dur(s.uptime)], ["Ping", s.ping >= 0 ? s.ping + " ms" : "—"],
+    ["Server", num(s.guildCount)], ["Người chơi", num(s.userCount)],
+    ["Yên trong ví", num(s.totalMoney)], ["Yên trong ngân hàng", num(s.totalBank)],
+  ].map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("");
+  $("#guildList").innerHTML = guilds.length
+    ? guilds.map((g) => `<div class="card gcard"><div class="guild">${guildAvatar(g)}<div><b>${esc(g.name)}</b><div class="muted small">${num(g.memberCount)} thành viên · ${g.channels.length} kênh text</div></div></div></div>`).join("")
+    : `<div class="muted">Chưa có server nào (bot có thể chưa đăng nhập xong).</div>`;
+  await resolveNames(s.topUsers.map((u) => u.id));
+  $("#topBody").innerHTML = s.topUsers.map((u, i) => `<tr><td>${i + 1}</td><td>${who(u.id)}</td><td class="num">${num(u.points)}</td><td class="num">${num(u.money)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Chưa có dữ liệu</td></tr>`;
+}
+
+// ---------- Gửi tin nhắn ----------
+function fillGuildSelect() {
+  const sel = $("#sGuild"), old = sel.value;
+  sel.innerHTML = guilds.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("") || `<option value="">(chưa có server)</option>`;
+  if (guilds.some((g) => g.id === old)) sel.value = old;
+  fillChanSelect();
+  fillAnnounce();
+}
+function fillAnnounce() {
+  const gs = $("#aGuild"), old = gs.value;
+  gs.innerHTML = `<option value="">🌐 Tất cả server (kênh chào đã cài)</option>` + guilds.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+  if (guilds.some((g) => g.id === old)) gs.value = old;
+  fillAnnounceChan();
+}
+function fillAnnounceChan() {
+  const g = guilds.find((x) => x.id === $("#aGuild").value);
+  const sel = $("#aChan"), old = sel.value;
+  if (!g) { sel.innerHTML = `<option value="">(mỗi server dùng kênh chào riêng của nó)</option>`; sel.disabled = true; return; }
+  sel.disabled = false;
+  sel.innerHTML = g.channels.map((c) => `<option value="${esc(c.id)}"${c.canSend ? "" : " disabled"}>${c.category ? esc(c.category) + " › " : ""}#${esc(c.name)}${c.canSend ? "" : " (bot không có quyền gửi)"}</option>`).join("") || `<option value="">(không có kênh)</option>`;
+  if (g.channels.some((c) => c.id === old && c.canSend)) sel.value = old;
+  else { const first = g.channels.find((c) => c.canSend); if (first) sel.value = first.id; }
+}
+$("#aGuild").onchange = fillAnnounceChan;
+function fillChanSelect() {
+  const g = guilds.find((x) => x.id === $("#sGuild").value);
+  const sel = $("#sChan"), old = sel.value;
+  const list = g ? g.channels : [];
+  sel.innerHTML = list.map((c) => `<option value="${esc(c.id)}"${c.canSend ? "" : " disabled"}>${c.category ? esc(c.category) + " › " : ""}#${esc(c.name)}${c.canSend ? "" : " (bot không có quyền gửi)"}</option>`).join("") || `<option value="">(không có kênh)</option>`;
+  if (list.some((c) => c.id === old && c.canSend)) sel.value = old;
+  else { const first = list.find((c) => c.canSend); if (first) sel.value = first.id; }
+}
+$("#sGuild").onchange = fillChanSelect;
+$("#sMsg").oninput = () => ($("#sCount").textContent = $("#sMsg").value.length + "/2000");
+$("#sMsg").onkeydown = (e) => { if (e.ctrlKey && e.key === "Enter") $("#sSend").click(); };
+$("#sReload").onclick = async () => { loadDmList(); await loadGuilds(); fillGuildSelect(); toast("Đã tải lại " + guilds.length + " server."); };
+$("#sSend").onclick = async () => {
+  const msg = $("#sMsg").value.trim();
+  if (!$("#sGuild").value || !$("#sChan").value) return toast("Hãy chọn server và kênh.", true);
+  if (!msg) return toast("Hãy nhập nội dung tin nhắn.", true);
+  if (/@(everyone|here)/.test(msg) && !$("#sEvery").checked && !confirm("Tin nhắn có @everyone/@here nhưng chưa tick cho phép nên sẽ KHÔNG ping được ai. Vẫn gửi?")) return;
+  const btn = $("#sSend"); btn.disabled = true;
+  const r = await api("/api/send", { guildId: $("#sGuild").value, channelId: $("#sChan").value, message: msg, mentionEveryone: $("#sEvery").checked });
+  btn.disabled = false;
+  if (r.success) { toast(r.message); $("#sMsg").value = ""; $("#sCount").textContent = "0/2000"; }
+  else toast("Lỗi: " + (r.error || "không rõ"), true);
+};
+$("#aSend").onclick = async () => {
+  const msg = $("#aMsg").value.trim();
+  if (!msg) return toast("Hãy nhập nội dung thông báo.", true);
+  const gid = $("#aGuild").value;
+  let r;
+  if (!gid) {
+    if (!confirm("Gửi thông báo tới TẤT CẢ server?")) return;
+    r = await api("/api/announce", { message: msg });
+  } else {
+    if (!$("#aChan").value) return toast("Hãy chọn kênh.", true);
+    r = await api("/api/send", { guildId: gid, channelId: $("#aChan").value, message: "📢 **[THÔNG BÁO TỪ ADMIN]**\n" + msg });
+  }
+  if (r.success) { toast(r.message); $("#aMsg").value = ""; } else toast("Lỗi: " + (r.error || "không rõ"), true);
+};
+
+// ---------- Nhắn DM ----------
+async function loadDmList() {
+  const users = await api("/api/users");
+  if (!Array.isArray(users)) return;
+  await resolveNames(users.map((u) => u.id));
+  $("#dmList").innerHTML = users.map((u) => `<option value="${esc(u.id)}">${esc(nameCache[u.id] || "")}</option>`).join("");
+}
+$("#dmSend").onclick = async () => {
+  const id = $("#dmId").value.trim(), msg = $("#dmMsg").value.trim();
+  if (!/^\d{15,25}$/.test(id)) return toast("ID người nhận không hợp lệ (chỉ gồm chữ số).", true);
+  if (!msg) return toast("Hãy nhập nội dung tin nhắn.", true);
+  const btn = $("#dmSend"); btn.disabled = true;
+  const r = await api("/api/dm", { userId: id, message: msg });
+  btn.disabled = false;
+  if (r.success) { toast(r.message); $("#dmMsg").value = ""; } else toast("Lỗi: " + (r.error || "không rõ"), true);
+};
+
+// ---------- Chào sáng / tối ----------
+async function loadGreet() {
+  await loadGuilds();
+  $("#greetList").innerHTML = guilds.map((g) => {
+    const t = g.greetings, ch = g.channels.find((c) => c.id === t.channelId);
+    return `<div class="card gcard"><div class="guild">${guildAvatar(g)}<div><b>${esc(g.name)}</b>
+      <div class="muted small">Tự động: <span class="tag ${t.enabled ? "ok" : "bad"}">${t.enabled ? "bật" : "tắt"}</span>
+      · Kênh: ${ch ? "#" + esc(ch.name) : "<i>chưa chọn (dùng /setup)</i>"}
+      · 🌅 ${t.morning ? esc(t.morningTime) : "tắt"} · 🌙 ${t.night ? esc(t.nightTime) : "tắt"} · ${esc(t.timezone)}</div></div></div>
+      <div class="actions"><button class="btn ghost" data-g="${esc(g.id)}" data-k="morning">🌅 Chào sáng ngay</button><button class="btn ghost" data-g="${esc(g.id)}" data-k="night">🌙 Chúc ngủ ngon ngay</button></div></div>`;
+  }).join("") || `<div class="muted">Chưa có server nào.</div>`;
+}
+$("#greetList").onclick = async (e) => {
+  const b = e.target.closest("button[data-g]"); if (!b) return;
+  b.disabled = true; toast("Nino đang soạn lời chào…");
+  const r = await api("/api/greet", { guildId: b.dataset.g, kind: b.dataset.k });
+  b.disabled = false;
+  toast(r.success ? r.message : "Lỗi: " + (r.error || "không rõ"), !r.success);
+};
+async function allGreet(path, btn) {
+  if (!confirm("Gửi vào TẤT CẢ server đã cài kênh chào?")) return;
+  btn.disabled = true; toast("Nino đang soạn lời chào…");
+  const r = await api(path, {}); btn.disabled = false;
+  toast(r.success ? r.message : "Lỗi: " + (r.error || "không rõ"), !r.success);
+}
+$("#allMn").onclick = (e) => allGreet("/api/mn", e.target);
+$("#allGn").onclick = (e) => allGreet("/api/gn", e.target);
+
+// ---------- Hội thoại ----------
+let chatSel = null, chatFilter = "all";
+const srcTag = (src) => !src ? `<span class="src">không rõ nguồn</span>` : src.t === "dm" ? `<span class="src dm">DM</span>` : `<span class="src">${esc(src.g)} · #${esc(src.c)}</span>`;
+const srcMatch = (src) => chatFilter === "all" || (src && src.t === chatFilter);
+const ago = (t) => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? "vừa xong" : m < 60 ? m + " phút trước" : m < 1440 ? Math.floor(m / 60) + " giờ trước" : Math.floor(m / 1440) + " ngày trước"; };
+async function loadChats() {
+  const list = await api("/api/chats");
+  if (!Array.isArray(list)) return;
+  await resolveNames(list.map((c) => c.id));
+  const shown = list.filter((c) => chatFilter === "all" || (chatFilter === "dm" ? c.hasDm : c.hasGuild));
+  $("#chatList").innerHTML = shown.map((c) => `<div class="citem${c.id === chatSel ? " active" : ""}" data-id="${esc(c.id)}"><div>${who(c.id)} <span class="muted small">· ${esc(ago(c.updatedAt))}</span></div><div class="pv">${c.lastRole === "assistant" ? "Nino: " : ""}${esc(c.preview)}</div><div>${srcTag(c.lastSrc)}</div></div>`).join("") || `<div class="citem muted">Không có cuộc trò chuyện nào${chatFilter === "all" ? "" : " ở mục này"}.</div>`;
+  if (chatSel) await loadThread(chatSel, false);
+}
+async function loadThread(id, scroll) {
+  const r = await api("/api/chat?id=" + encodeURIComponent(id));
+  if (!r.messages) return;
+  const box = $("#thread");
+  const bottom = scroll || box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  $("#chatWho").innerHTML = who(id); $("#chatWho").className = "";
+  $("#chatDm").style.display = "";
+  box.innerHTML = r.messages.filter((m) => srcMatch(m.src)).map((m) => `<div class="bub ${m.role === "assistant" ? "assistant" : "user"}"><small>${m.role === "assistant" ? "Nino" : esc(nameCache[id] || id)} ${srcTag(m.src)}</small>${esc(m.content)}</div>`).join("") || `<span class="muted">Không có tin nào ở mục này.</span>`;
+  if (bottom) box.scrollTop = box.scrollHeight;
+}
+$("#chatList").onclick = (e) => {
+  const it = e.target.closest(".citem[data-id]"); if (!it) return;
+  chatSel = it.dataset.id;
+  document.querySelectorAll(".citem").forEach((x) => x.classList.toggle("active", x === it));
+  loadThread(chatSel, true);
+};
+$("#chatFilter").onclick = (e) => {
+  const b = e.target.closest("button[data-f]"); if (!b) return;
+  chatFilter = b.dataset.f;
+  document.querySelectorAll("#chatFilter button").forEach((x) => x.className = "btn" + (x === b ? "" : " ghost"));
+  loadChats();
+};
+$("#chatDm").onclick = () => { $("#dmId").value = chatSel; showTab("send"); $("#dmMsg").focus(); };
+
+// ---------- Người chơi ----------
+async function loadUsers() {
+  const users = await api("/api/users");
+  if (!Array.isArray(users)) return;
+  users.sort((a, b) => b.points - a.points);
+  await resolveNames(users.map((u) => u.id));
+  $("#usersBody").innerHTML = users.map((u) => `<tr><td>${who(u.id)}</td><td class="num">${num(u.points)}</td><td class="num">${num(u.money)}</td><td class="num">${num(u.bank)}</td><td class="num">${u.inv}</td><td>${u.banned ? '<span class="tag bad">bị đóng băng</span> ' : ""}${u.loanActive ? '<span class="tag warn">đang nợ</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Chưa có dữ liệu</td></tr>`;
+}
+
+// ---------- Kinh tế ----------
+const TITLE_NAMES = { title_tapsu: "🔰 Tập Sự", title_thanthiet: "🌸 Thân Thiết", title_tincau: "💎 Tín Cẩn", title_dacbiet: "👑 Người Đặc Biệt", title_doiNino: "💍 Định Mệnh Của Nino" };
+async function loadEconomy() {
+  const [e, t] = await Promise.all([api("/api/economy"), api("/api/transactions")]);
+  if (!e.error) {
+    $("#ecoStats").innerHTML = [
+      ["Yên đang lưu thông", num(e.totalCirculating)], ["Đã tiêu (money sink)", num(e.totalSink)],
+      ["Thu nhập từ câu cá", num(e.totalFishingIncome)], ["Cá đã câu", num(e.totalFishCaught)],
+      ["Dòng tiền ròng", num(e.netFlow)],
+    ].map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("");
+    const owners = Object.entries(e.titleOwnersCount || {});
+    $("#titles").innerHTML = owners.length ? owners.map(([k, n]) => `<span class="tag" style="margin-right:6px">${esc(TITLE_NAMES[k] || k)}: ${n}</span>`).join("") : "Chưa ai mua danh hiệu.";
+  }
+  if (t.log) {
+    await resolveNames([...new Set(t.log.map((x) => x.uid))]);
+    $("#flagged").textContent = `(${t.flaggedCount} giao dịch lớn bị đánh dấu)`;
+    $("#txBody").innerHTML = t.log.map((x) => `<tr><td class="muted">${esc(new Date(x.time).toLocaleString("vi-VN"))}</td><td>${esc(x.type)}${x.flagged ? ' <span class="tag warn">lớn</span>' : ""}</td><td>${who(x.uid)}</td><td class="num" style="color:var(--${x.amount < 0 ? "bad" : "ok"})">${x.amount > 0 ? "+" : ""}${num(x.amount)}</td><td>${esc(x.detail)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Chưa có giao dịch</td></tr>`;
+  }
+}
+
+// ---------- Log ----------
+async function loadLogs() {
+  const logs = await api("/api/logs");
+  if (!Array.isArray(logs)) return;
+  const box = $("#log");
+  box.innerHTML = logs.map((l) => `<div class="l-${esc(l.level)}">[${esc(l.time)}] ${esc(l.message)}</div>`).join("");
+  if ($("#logAuto").checked) box.scrollTop = box.scrollHeight;
+}
+$("#logClear").onclick = async () => { await api("/api/clear-logs", {}); loadLogs(); };
+
+// ---------- Làm mới ----------
+async function refresh() {
+  try {
+    if (current === "overview") await loadOverview();
+    else if (current === "send") { if (!guilds.length || !$("#sGuild").options.length || !$("#sGuild").value) { await loadGuilds(); fillGuildSelect(); } }
+    else if (current === "greet") await loadGreet();
+    else if (current === "chats") await loadChats();
+    else if (current === "users") await loadUsers();
+    else if (current === "economy") await loadEconomy();
+    else if (current === "logs") await loadLogs();
+    $("#updated").textContent = "Cập nhật " + new Date().toLocaleTimeString("vi-VN");
+  } catch (e) {
+    $("#dot").className = "dot"; $("#botTag").textContent = "Mất kết nối với bot";
+  }
+}
+// Tab "Gửi tin nhắn" không tự làm mới để không làm mất lựa chọn đang chọn
+setInterval(() => { if (current !== "send") refresh(); }, 5000);
+setInterval(() => { if (current === "logs") loadLogs(); }, 2000);
+loadOverview().then(() => fillGuildSelect()).catch(() => {});
+loadDmList().catch(() => {});
+</script>
+</body>
+</html>

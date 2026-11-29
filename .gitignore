@@ -1,0 +1,16 @@
+# Thông tin bí mật
+config.json
+.env
+
+# Dữ liệu runtime (chứa ID người dùng, nội dung chat, số dư...)
+game_data.json
+levels_data.json
+guild_settings.json
+voice_247.json
+chat_sources.json
+chat_memory/
+*.tmp
+
+# Khác
+node_modules/
+*.log
