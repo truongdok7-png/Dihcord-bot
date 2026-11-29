@@ -1,7 +1,3 @@
-# 🌸 Nino Bot
-
-Bot Discord nhập vai **Nakano Nino** (tsundere, xưng "tớ" – gọi "cậu"), viết bằng Node.js + [discord.js v14](https://discord.js.org/), dùng AI của [Groq](https://groq.com/) để trò chuyện. Ngoài chat, bot còn có hệ thống kinh tế/RPG, level, casino mini-game, nhạc Lofi 24/7 trong voice và một dashboard điều khiển chạy cục bộ.
-
 ## ✨ Tính năng
 
 - **Chat nhập vai bằng AI**: Nino nhớ lịch sử trò chuyện riêng từng người (lưu trong `chat_memory/`). Tính cách được định nghĩa trong `lore.txt`, bạn có thể sửa để đổi nhân vật.
@@ -101,3 +97,4 @@ NINO_API_PORT=4000 npm start
 - Dự án gốc được thiết kế để chạy cùng app *Discord Presence* (tab "Bot Nino" gọi API dashboard), nhưng bot vẫn chạy độc lập bình thường bằng `npm start`.
 - Dùng đơn vị tiền tệ giả lập (Yên / VND trong game), không liên quan đến tiền thật.
 - Nhân vật Nakano Nino thuộc bản quyền của chủ sở hữu gốc (*Gotoubun no Hanayome*); dự án này là fan project phi thương mại.
+##Nội dung được viết và thực hiện bởi Claude, repo được làm lúc rảnh chỉ dùng cho vui nên chắc chắn có sai sót. Thanks##
