@@ -98,4 +98,4 @@ NINO_API_PORT=4000 npm start
 - Dùng đơn vị tiền tệ giả lập (Yên / VND trong game), không liên quan đến tiền thật.
 - Nhân vật Nakano Nino thuộc bản quyền của chủ sở hữu gốc (*Gotoubun no Hanayome*); dự án này là fan project phi thương mại.
 
-##Nội dung được viết và thực hiện bởi Claude, repo được làm lúc rảnh chỉ dùng cho vui nên chắc chắn có sai sót. Thanks##
+##Nội dung được viết và thực hiện bởi Claude, repo được làm lúc rảnh chỉ dùng cho vui nên chắc chắn có sai sót. Thanks
